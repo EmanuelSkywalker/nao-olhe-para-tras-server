@@ -1,0 +1,12 @@
+import express from "express";
+import { createServer } from "http";
+import { Server } from "@colyseus/core";
+import { WebSocketTransport } from "@colyseus/ws-transport";
+import { GameRoom } from "./rooms/GameRoom.js";
+const app=express();
+app.get("/",(req,res)=>res.json({ok:true,game:"nao-olhe-para-tras",multiplayer:"colyseus"}));
+const httpServer=createServer(app);
+const gameServer=new Server({transport:new WebSocketTransport({server:httpServer})});
+gameServer.define("game",GameRoom);
+const port=process.env.PORT||2567;
+httpServer.listen(port,()=>console.log("Nao Olhe Para Tras server on",port));
