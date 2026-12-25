@@ -8,10 +8,10 @@ defineTypes(Player,{x:"number",z:"number",yaw:"number",health:"number",character
 
 class GameState extends Schema {
   constructor(){ super(); this.players=new MapSchema(); this.objects=0; this.power=false; this.key=false;
-    this.monsterX=0; this.monsterZ=-14; this.timeLeft=600; this.finished=false; this.victory=false; this.map="mercado-aurora"; }
+    this.monsterX=0; this.monsterZ=-14; this.timeLeft=600; this.finished=false; this.victory=false; this.map="mercado-aurora"; this.difficulty="normal"; }
 }
 defineTypes(GameState,{players:{map:Player},objects:"number",power:"boolean",key:"boolean",
-  monsterX:"number",monsterZ:"number",timeLeft:"number",finished:"boolean",victory:"boolean",map:"string"});
+  monsterX:"number",monsterZ:"number",timeLeft:"number",finished:"boolean",victory:"boolean",map:"string",difficulty:"string"});
 
 const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
 
@@ -19,7 +19,7 @@ export class GameRoom extends Room {
   maxClients=4;
   onCreate(options){
     this.setState(new GameState());
-    if(options?.map) this.state.map=String(options.map).slice(0,40);
+    if(options?.map) this.state.map=String(options.map).slice(0,40);     if(["facil","normal","pesadelo"].includes(options?.difficulty)) this.state.difficulty=options.difficulty;
     this.setSimulationInterval(dt=>this.tick(dt/1000),100);
     this.onMessage("move",(client,data)=>{
       const p=this.state.players.get(client.sessionId); if(!p||p.downed) return;
@@ -53,9 +53,9 @@ export class GameRoom extends Room {
       if(d<best){best=d;target=p;} });
     if(target){
       const dx=target.x-this.state.monsterX,dz=target.z-this.state.monsterZ;
-      const len=Math.hypot(dx,dz)||1, speed=best<10?2.6:1.4;
+      const len=Math.hypot(dx,dz)||1; const cfg={facil:[1.6,0.9,12],normal:[2.6,1.4,25],pesadelo:[3.4,1.9,40]}[this.state.difficulty]||[2.6,1.4,25]; const speed=best<10?cfg[0]:cfg[1];
       this.state.monsterX+=dx/len*speed*dt; this.state.monsterZ+=dz/len*speed*dt;
-      if(best<1.4){ target.health=Math.max(0,target.health-25*dt);
+      if(best<1.4){ target.health=Math.max(0,target.health-cfg[2]*dt);
         if(target.health<=0) target.downed=true; }
     }
   }
